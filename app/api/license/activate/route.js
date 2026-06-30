@@ -1,18 +1,27 @@
+// v2.1 - MEDIA product support, email optional for MEDIA keys
 import { NextResponse } from 'next/server';
 import { supabase } from '../../../../lib/db.js';
 import { logLicenseEvent } from '../../../../lib/license.js';
+
+export const dynamic = 'force-dynamic';
 
 export async function POST(req) {
   try {
     const body = await req.json();
     const { email, licenseKey, deviceId, deviceName } = body;
 
-    if (!email || !licenseKey || !deviceId) {
-      return NextResponse.json({ error: 'Thiếu email, license key hoặc device ID' }, { status: 400 });
+    if (!licenseKey || !deviceId) {
+      return NextResponse.json({ error: 'Thiếu license key hoặc device ID' }, { status: 400 });
     }
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanEmail = email ? email.trim().toLowerCase() : null;
     const cleanKey = licenseKey.trim();
+
+    // Xác định các sản phẩm bỏ qua kiểm tra email (AVA/Media, Auto Cut, Creator, Veo3)
+    const isAVA = cleanKey.startsWith('MEDIA-') || 
+                  cleanKey.startsWith('CUT-') || 
+                  cleanKey.startsWith('VCH-') || 
+                  cleanKey.startsWith('VEO3-');
 
     // 1. Tìm license key
     const { data: license, error: dbError } = await supabase
@@ -30,8 +39,8 @@ export async function POST(req) {
       return NextResponse.json({ error: 'License key không tồn tại trong hệ thống' }, { status: 404 });
     }
 
-    // 2. Kiểm tra email liên kết
-    if (license.email !== cleanEmail) {
+    // 2. Kiểm tra email liên kết (chỉ áp dụng cho CFB, bỏ qua cho AVA)
+    if (!isAVA && cleanEmail && license.email !== cleanEmail) {
       return NextResponse.json({ error: 'Email không khớp với thông tin đăng ký license này' }, { status: 400 });
     }
 
