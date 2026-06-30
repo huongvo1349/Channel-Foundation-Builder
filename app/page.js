@@ -12,6 +12,8 @@ export default function AdminDashboard() {
   // Form states
   const [email, setEmail] = useState('');
   const [plan, setPlan] = useState('pro');
+  const [product, setProduct] = useState('cfb'); // default to cfb (Channel Foundation Builder)
+  const [selectedProductFilter, setSelectedProductFilter] = useState('all');
   const [durationType, setDurationType] = useState('1month');
   const [customValue, setCustomValue] = useState('30'); // default 30 days
   const [maxDevices, setMaxDevices] = useState('1');
@@ -87,6 +89,7 @@ export default function AdminDashboard() {
       plan,
       durationType,
       maxDevices: parseInt(maxDevices) || 1,
+      productId: product,
     };
 
     if (durationType === 'custom_days') {
@@ -190,10 +193,16 @@ export default function AdminDashboard() {
   const revokedCount = licenses.filter(l => l.status === 'revoked').length;
   const expiredCount = licenses.filter(l => l.status === 'expired').length;
 
-  const filteredLicenses = licenses.filter(l => 
-    l.email.toLowerCase().includes(search.toLowerCase()) ||
-    l.license_key.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredLicenses = licenses.filter(l => {
+    const matchesSearch = l.email.toLowerCase().includes(search.toLowerCase()) ||
+      l.license_key.toLowerCase().includes(search.toLowerCase());
+    
+    // Nếu có product_id thì lọc theo product_id, nếu không mặc định là 'cfb'
+    const licenseProduct = l.product_id || 'cfb';
+    const matchesProduct = selectedProductFilter === 'all' || licenseProduct === selectedProductFilter;
+    
+    return matchesSearch && matchesProduct;
+  });
 
   return (
     <div className="admin-container">
@@ -518,6 +527,20 @@ export default function AdminDashboard() {
           font-size: 0.75rem;
         }
 
+        .product-badge {
+          font-weight: 700;
+          padding: 2px 6px;
+          border-radius: 4px;
+          font-size: 0.75rem;
+          text-transform: uppercase;
+        }
+
+        .product-cfb { background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.2); }
+        .product-media { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.2); }
+        .product-cut { background: rgba(74, 222, 128, 0.15); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.2); }
+        .product-vch-creator { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); }
+        .product-veo3 { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); }
+
         .plan-pro { background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.2); }
         .plan-agency { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); }
 
@@ -682,8 +705,8 @@ export default function AdminDashboard() {
       {/* Header */}
       <header>
         <div className="header-title">
-          <h1>Channel Foundation Builder — Admin Portal</h1>
-          <p>Hệ thống cấp và quản lý bản quyền phần mềm</p>
+          <h1>Chí Hướng Media — Admin License Portal</h1>
+          <p>Hệ thống cấp và quản lý bản quyền phần mềm đa sản phẩm</p>
         </div>
         <button onClick={handleLogout} className="btn-logout">
           🚪 Đăng xuất
@@ -715,6 +738,22 @@ export default function AdminDashboard() {
         <div className="card">
           <h2 className="card-title">🔑 Cấp License Key Mới</h2>
           <form onSubmit={handleCreateLicense}>
+            <div className="form-group">
+              <label htmlFor="form-product">Sản Phẩm (Product)</label>
+              <select
+                id="form-product"
+                className="select"
+                value={product}
+                onChange={(e) => setProduct(e.target.value)}
+              >
+                <option value="cfb">Channel Foundation Builder (CFB)</option>
+                <option value="media">Chí Hướng Media Tool (AVA)</option>
+                <option value="vch-creator">VCH CREATOR AI (VCH)</option>
+                <option value="veo3">VEO3 Flow Automation (VEO3)</option>
+                <option value="cut">VCH AUTO CUT (CUT)</option>
+              </select>
+            </div>
+
             <div className="form-group">
               <label htmlFor="form-email">Email Khách Hàng</label>
               <input
@@ -801,15 +840,30 @@ export default function AdminDashboard() {
         <div className="card list-card">
           <div className="table-header">
             <h2 style={{ fontSize: '1.2rem', fontWeight: 700 }}>📋 Danh sách License đã phát</h2>
-            <div className="search-box">
-              <span className="search-icon">🔍</span>
-              <input
-                type="text"
-                className="search-input"
-                placeholder="Tìm theo email hoặc license key..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+            <div style={{ display: 'flex', gap: '10px', width: '100%', maxWidth: '600px' }}>
+              <select
+                className="select"
+                style={{ width: '220px', background: 'rgba(15, 23, 42, 0.8)' }}
+                value={selectedProductFilter}
+                onChange={(e) => setSelectedProductFilter(e.target.value)}
+              >
+                <option value="all">Tất cả sản phẩm</option>
+                <option value="cfb">Channel Foundation Builder</option>
+                <option value="media">Chí Hướng Media Tool (AVA)</option>
+                <option value="vch-creator">VCH CREATOR AI</option>
+                <option value="veo3">VEO3 Flow Automation</option>
+                <option value="cut">VCH AUTO CUT</option>
+              </select>
+              <div className="search-box" style={{ flex: 1, maxWidth: 'none' }}>
+                <span className="search-icon">🔍</span>
+                <input
+                  type="text"
+                  className="search-input"
+                  placeholder="Tìm theo email hoặc license key..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
             </div>
           </div>
 
@@ -826,6 +880,7 @@ export default function AdminDashboard() {
                 <thead>
                   <tr>
                     <th>Email</th>
+                    <th>Sản phẩm</th>
                     <th>License Key</th>
                     <th>Gói</th>
                     <th>Thiết bị</th>
@@ -838,11 +893,20 @@ export default function AdminDashboard() {
                 <tbody>
                   {filteredLicenses.map((lic) => {
                     const devicesCount = lic.license_devices ? lic.license_devices.length : 0;
+                    const licProduct = lic.product_id || 'cfb';
                     
                     return (
                       <tr key={lic.id}>
                         <td>
                           <div style={{ fontWeight: 600 }}>{lic.email}</div>
+                        </td>
+                        <td>
+                          <span className={`product-badge product-${licProduct}`}>
+                            {licProduct === 'media' ? 'Media Tool' : 
+                             licProduct === 'cut' ? 'VCH Auto Cut' : 
+                             licProduct === 'vch-creator' ? 'VCH Creator' : 
+                             licProduct === 'veo3' ? 'VEO3 Flow' : 'Channel'}
+                          </span>
                         </td>
                         <td>
                           <div className="key-cell">
